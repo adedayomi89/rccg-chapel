@@ -110,3 +110,6 @@ Here is today’s challenge:
 “Am I building a life that others can depend on because of my consistent character?”
 Because wisdom is not theory.
 It’s character in action, repeated daily.`}];
+SITE.images={logo:"",hero:""};
+SITE.pages.news={t:"Announcements",p:"Flyers, events and notices from the church"};
+const ANN=[];
