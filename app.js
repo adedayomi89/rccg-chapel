@@ -39,9 +39,9 @@ function particles(){const c=$("#cv");if(!c)return;const x=c.getContext("2d");le
  (function t(){if(!c.isConnected)return;x.clearRect(0,0,W,H);P.forEach(p=>{p.y-=p.v;if(p.y<-5){p.y=H+5;p.x=Math.random()*W}x.fillStyle=`rgba(251,191,36,${p.o})`;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(t)})()}
 function render(keep){const p=location.hash.replace(/^#\/?/,"").split("/"),k=p[0]||"";if(k==="welcome"||k==="form")return;
  $("#main").innerHTML=p[1]&&k==="departments"?detail(DEPTS,p[1],"departments"):p[1]&&k==="fellowships"?detail(FELLOWSHIPS,p[1],"fellowships"):(R[k]||R[""])();
- keep||scrollTo(0,0);$("#nav").innerHTML=`<div class="wrap"><a class="brand" href="#/"><img src="${E(logo())}" alt="RCCG logo" onerror="this.onerror=null;this.src='assets/logo.png'"><span>RCCG<small>Chapel of Resurrection</small></span></a><button class="burger" aria-expanded="false">Menu</button><ul>${NAV.map(n=>`<li><a class="l" href="#/${n[0]}" ${n[0]===k?'aria-current="page"':""}>${n[1]}</a></li>`).join("")}</ul></div>`;
+ keep||scrollTo(0,0);$("#nav").innerHTML=`<div class="wrap"><a class="brand" href="#/"><img src="${E(logo())}" alt="RCCG logo" onerror="this.onerror=null;this.src='assets/logo.png'"><span>RCCG<small>Chapel of Resurrection</small></span></a><div class="nr"><button class="bell" type="button" hidden aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button><button class="burger" aria-expanded="false">Menu</button></div><ul>${NAV.map(n=>`<li><a class="l" href="#/${n[0]}" ${n[0]===k?'aria-current="page"':""}>${n[1]}</a></li>`).join("")}</ul></div>`;
  {const ic=$("link[rel=icon]");if(ic)ic.href=logo()}document.title=(k?(NAV.find(n=>n[0]===k)||[,"RCCG"])[1]+" | ":"")+SITE.name;
- document.querySelectorAll(".rv").forEach(e=>io.observe(e));particles();document.body.classList.toggle("isadmin",k==="admin");k==="admin"&&adm();k==="fellowships"&&p[1]&&attend(p[1]);scrollY||nav()}
+ document.querySelectorAll(".rv").forEach(e=>io.observe(e));particles();paintBell();document.body.classList.toggle("isadmin",k==="admin");k==="admin"&&adm();k==="fellowships"&&p[1]&&attend(p[1]);scrollY||nav()}
 function nav(){const n=$("#nav");n.classList.toggle("solid",scrollY>40||!$("#hero"))}
 let ly=0;addEventListener("scroll",()=>{nav();const n=$("#nav");n.classList.toggle("hide",scrollY>ly&&scrollY>300);ly=scrollY;$("#prog").style.transform=`scaleX(${scrollY/(document.body.scrollHeight-innerHeight||1)})`},{passive:true});
 const foot=()=>$("#foot").innerHTML=`<div class="wrap"><div class="g"><div><b>RCCG</b><br>Chapel of Resurrection<br>${SITE.zone}<p>A place where lives are transformed through the power of God's Word and the fellowship of believers.</p></div><div><h4>Contact us</h4>${SITE.address}<br><a href="tel:${SITE.phone.replace(/\s/g,"")}">${SITE.phone}</a></div><div><h4>Service times</h4>${SITE.services.map(s=>`${s[0]}: ${s[1]} ${s[2]}<br>`).join("")}</div><div><h4>Follow us</h4>${[["YouTube",SITE.youtube],["Facebook",SITE.facebook],["Instagram",SITE.instagram]].filter(x=>x[1]&&x[1]!=="#").map(x=>`<a href="${E(x[1])}" target="_blank" rel="noopener">${x[0]}</a>`).join("<br>")||"Coming soon"}</div></div><p style="margin-top:36px;opacity:.7">&copy; ${new Date().getFullYear()} RCCG Chapel of Resurrection, Zone 9 HQs. All rights reserved. <a href="#/admin">Admin</a></p></div>`;foot();
@@ -55,7 +55,7 @@ document.addEventListener("pointerdown",e=>{const b=e.target.closest(".btn,.tile
  const s=e.target.closest("[data-drag]");if(s){s.classList.add("drag");let x=e.clientX,l=s.scrollLeft;const mv=v=>s.scrollLeft=l-(v.clientX-x),up=()=>{s.classList.remove("drag");removeEventListener("pointermove",mv);removeEventListener("pointerup",up)};addEventListener("pointermove",mv);addEventListener("pointerup",up)}});
 document.addEventListener("click",e=>{const t=e.target;
  if(t.dataset.copy){navigator.clipboard?.writeText(t.previousElementSibling.textContent.trim());t.textContent="Copied";t.classList.add("done");setTimeout(()=>{t.textContent="Copy";t.classList.remove("done")},1600)}
- if(t.classList.contains("burger")){const o=t.nextElementSibling.classList.toggle("open");t.setAttribute("aria-expanded",o)}
+ if(t.classList.contains("burger")){const o=$("#nav ul").classList.toggle("open");t.setAttribute("aria-expanded",o)}
  if(t.closest("#nav ul a"))$("#nav ul").classList.remove("open");
  const a=t.closest('a[href="#welcome"]');if(a){e.preventDefault();$("#welcome").scrollIntoView({behavior:"smooth"})}
  const b=t.closest("[data-form]");if(b){e.preventDefault();const ty=b.dataset.form;$("#formbox").innerHTML=`<form class="f" name="altar-call"><h3>${E(ty)}</h3><p>Fill in your details and we will reach out to you.</p><input type="hidden" name="type" value="${E(ty)}"><label>Full name *<input name="name" required></label><label>Phone number *<input name="phone" type="tel" required></label><label>Email (optional)<input name="email" type="email"></label><label>Preferred contact<select name="contact"><option>Phone</option><option>WhatsApp</option><option>Email</option></select></label><label>Message / prayer request (optional)<textarea name="message" rows="3"></textarea></label><button class="btn" style="justify-self:start">Submit request</button></form>`;$("#formbox").scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>$("#formbox input[name=name]").focus(),500)}});
@@ -128,6 +128,62 @@ document.addEventListener("click",e=>{const c=e.target.closest?.("[data-clr]");i
  d.innerHTML=`<img src="${E(b.dataset.fly)}" alt=""><button class="lx" aria-label="Close">&times;</button><a class="lo" href="${E(b.dataset.fly)}" target="_blank" rel="noopener">Open full size</a>`;document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add("in"));
  const k=ev=>{if(ev.key==="Escape")close()},close=()=>{d.classList.remove("in");setTimeout(()=>d.remove(),600);removeEventListener("keydown",k)};addEventListener("keydown",k);
  d.onclick=ev=>{if(ev.target.tagName!=="IMG"&&ev.target.className!=="lo")close()};d.querySelector(".lx").focus()});
+/* ---- push notifications: visitors ---- */
+const iosWeb=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const standalone=()=>navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+const pushOK=()=>!NATIVE&&!/Electron/.test(navigator.userAgent)&&"serviceWorker" in navigator&&/^https?:$/.test(location.protocol);
+const u8=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const modal=(t,h)=>{const d=document.createElement("div");d.className="lbx mdl";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.innerHTML=`<div class="mbox"><h3>${E(t)}</h3><div>${h}</div><button class="btn" type="button">OK</button></div>`;document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add("in"));const c=()=>{d.classList.remove("in");setTimeout(()=>d.remove(),600)};d.querySelector("button").onclick=c;d.onclick=e=>{if(e.target===d)c()}};
+async function pushState(){if(!pushOK()||!SITE.push?.publicKey)return"hidden";if(iosWeb()&&!standalone())return"ios-install";if(!("PushManager" in window)||!("Notification" in window))return"hidden";if(Notification.permission==="denied")return"blocked";
+ const r=await navigator.serviceWorker.getRegistration(),s=r&&await r.pushManager.getSubscription();return s?"on":"off"}
+async function paintBell(){const b=$(".bell");if(!b)return;let s="hidden";try{s=await pushState()}catch{}
+ b.hidden=s==="hidden";b.classList.toggle("on",s==="on");b.setAttribute("aria-pressed",String(s==="on"));b.title=s==="on"?"Notifications are on. Tap to turn them off.":"Get notifications";b.setAttribute("aria-label",b.title)}
+async function pushToggle(){let s;try{s=await pushState()}catch{s="hidden"}
+ if(s==="ios-install")return modal("Add the site to your Home Screen first","<p>On iPhone, notifications only work from the Home Screen app.</p><ol style='padding-left:20px'><li>Tap the <b>Share</b> button in Safari.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Open the new icon, then tap the bell again.</li></ol>");
+ if(s==="blocked")return modal("Notifications are blocked","<p>Open your browser's settings for this site, set <b>Notifications</b> to Allow, then tap the bell again.</p>");
+ if(s==="hidden")return;
+ try{const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no(new Error("slow")),6000))]);let sub=await reg.pushManager.getSubscription();
+  if(s==="on"){await sub.unsubscribe();toast("Notifications turned off.","OK",()=>{});return paintBell()}
+  if(!sb)return modal("Please try again in a moment","<p>The page is still loading. Tap the bell again in a few seconds.</p>");
+  if(await Notification.requestPermission()!=="granted")return modal("Notifications were not allowed","<p>You can change this later in your browser's site settings.</p>");
+  sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(SITE.push.publicKey)});
+  const j=sub.toJSON(),{error}=await sb.from("push_subscriptions").insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,platform:iosWeb()?"ios":/android/i.test(navigator.userAgent)?"android":"desktop"});
+  if(error&&error.code!=="23505")throw error;
+  toast("You will now get church announcements.","OK",()=>{});paintBell()}
+ catch(err){modal("Could not turn on notifications","<p>Something went wrong. Please check your connection and try again.</p>")}}
+document.addEventListener("click",e=>{if(e.target.closest(".bell"))pushToggle()});
+/* ---- push notifications: admin ---- */
+async function genKeys(){const k=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]),j=await crypto.subtle.exportKey("jwk",k.privateKey),b=s=>u8(s),pub=new Uint8Array([4,...b(j.x),...b(j.y)]);
+ return{pub:btoa(String.fromCharCode(...pub)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),priv:j.d}}
+async function notif(){const box=$("#dc"),key=SITE.push?.publicKey;
+ const[{count,error:e1},{data:log}]=await Promise.all([sb.from("push_subscriptions").select("id",{count:"exact",head:true}),sb.from("push_log").select("*").order("created_at",{ascending:false}).limit(8)]);
+ if(e1){box.innerHTML=`<fieldset><legend>Notifications are not ready</legend><p style="margin:0">Run <b>supabase-push.sql</b> in the Supabase SQL Editor first. <small>(${E(e1.message)})</small></p></fieldset>`;return}
+ box.innerHTML=`<fieldset><legend>Send a notification</legend><p style="margin:0;color:var(--mut)"><b>${count}</b> device${count===1?"":"s"} subscribed.${key?"":" <b>Setup is not finished: see One-time setup below.</b>"}</p>
+ <label>Start from an announcement (optional)<select id="na"><option value="">Write my own</option>${annActive().map(a=>`<option value="${ANN.indexOf(a)}">${E(a.title)}</option>`).join("")}</select></label>
+ <label>Title<input id="nt" maxlength="65" placeholder="e.g. Holy Ghost Service this Friday"></label>
+ <label>Message<textarea id="nb" rows="3" maxlength="140" placeholder="One or two short lines"></textarea></label>
+ <label>When tapped, open<select id="nu"><option value="./#/news">Announcements</option><option value="./#/">Home page</option><option value="./#/programs">Programs</option><option value="./#/giving">Giving</option></select></label>
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ni" checked> Include the flyer picture (shown on Android and desktop)</label>
+ <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="btn" id="nsend" type="button">Send to everyone</button><small id="nres"></small></div></fieldset>
+ <fieldset><legend>Recent notifications</legend>${(log||[]).map(l=>`<div class="row"><div><b>${E(l.title)}</b><br><small>${E(l.body||"")}</small></div><small style="text-align:right">${new Date(l.created_at).toLocaleString()}<br>${l.sent} delivered${l.failed?`, ${l.failed} failed`:""}</small></div>`).join("")||"<p style='margin:0'>Nothing sent yet.</p>"}</fieldset>
+ <fieldset><legend>One-time setup ${key?"&#10003;":""}</legend><ol style="margin:0;padding-left:20px;display:grid;gap:8px"><li>Press <b>Generate keys</b>. The public key is filled in for you.</li><li>In Supabase, open <b>Edge Functions &rarr; Secrets</b> and add <b>VAPID_PUBLIC_KEY</b>, <b>VAPID_PRIVATE_KEY</b>, <b>VAPID_SUBJECT</b> (<code>mailto:</code> followed by your email) and <b>ADMIN_EMAIL</b>.</li><li>Deploy the <b>send-push</b> function (see the guide), then press <b>Publish changes</b> here.</li><li>Press <b>Check setup</b>.</li></ol>
+ <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="ab" id="gk" type="button">Generate keys</button><button class="ab" id="chk" type="button">Check setup</button></div><div id="kout"></div><small id="cres"></small></fieldset>`}
+document.addEventListener("change",e=>{if(e.target.id!=="na")return;const a=ANN[+e.target.value];if(!a)return;$("#nt").value=a.title.slice(0,65);$("#nb").value=(a.message||"").replace(/\s+/g," ").trim().slice(0,140)});
+document.addEventListener("click",async e=>{if(!admin)return;const t=e.target;
+ const cp=t.closest("[data-cp]");if(cp){navigator.clipboard?.writeText($("#"+cp.dataset.cp).textContent);cp.textContent="Copied";setTimeout(()=>cp.textContent="Copy",1500)}
+ if(t.id==="gk"){if(SITE.push?.publicKey&&!confirm("You already have keys. Making new ones means everyone must turn notifications on again. Continue?"))return;
+  const k=await genKeys();sp("SITE.push.publicKey",k.pub);touch("SITE");
+  $("#kout").innerHTML=`<p><b>Public key</b> (already filled in; press Publish changes):<br><code id="kpub" style="word-break:break-all">${k.pub}</code> <button class="ab" data-cp="kpub" type="button">Copy</button></p><p><b>Private key</b>. Paste it into Supabase as <b>VAPID_PRIVATE_KEY</b> and keep it secret. It is shown only now and is not stored anywhere:<br><code id="kpriv" style="word-break:break-all">${k.priv}</code> <button class="ab" data-cp="kpriv" type="button">Copy</button></p><p>Also set <b>VAPID_PUBLIC_KEY</b> to the public key above.</p>`}
+ if(t.id==="chk"){$("#cres").textContent="Checking...";const{data,error}=await sb.functions.invoke("send-push",{body:{ping:true}});let m=error&&error.message;if(error)try{m=(await error.context.json()).error||m}catch{}
+  $("#cres").textContent=error?"Not ready: "+(error.context?.status===404?"the send-push function is not deployed yet.":m):data.vapid?"Everything is set up. You can send notifications.":"The function works, but the VAPID secrets are missing in Supabase."}
+ if(t.id==="nsend"){const ti=$("#nt").value.trim(),res=$("#nres");if(!ti){res.textContent="Please add a title.";return}
+  if(!SITE.push?.publicKey){res.textContent="Finish the one-time setup first.";return}
+  if(dirty.size){res.textContent="You have unpublished changes. Press Publish changes first, so people see the new content when they tap.";return}
+  const n=$("#na").value,img=$("#ni").checked&&n!==""?ANN[+n]?.image:"";if(!confirm(`Send "${ti}" to everyone who subscribed?`))return;
+  t.disabled=true;res.textContent="Sending...";const{data,error}=await sb.functions.invoke("send-push",{body:{title:ti,body:$("#nb").value.trim(),url:$("#nu").value,image:img||undefined}});t.disabled=false;
+  let m=error&&error.message;if(error)try{m=(await error.context.json()).error||m}catch{}
+  if(error||data?.error){res.textContent="Could not send: "+(m||data.error);return}
+  res.textContent=`Delivered to ${data.sent} of ${data.total} device${data.total===1?"":"s"}${data.failed?`, ${data.failed} failed`:""}.`;setTimeout(notif,1500)}});
 /* ---- fellowship records ---- */
 const MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];let rf=null,ry=new Date().getFullYear(),rtab="attendance",ramt="";
 async function recs(){rf=rf||FELLOWSHIPS[0].id;const box=$("#dc");
@@ -142,7 +198,7 @@ async function attend(id){const el=$("#att");if(!el||!sb)return;const Y=new Date
  el.innerHTML=`<div class="panel rv in" style="margin-top:28px"><h2>Monthly Attendance - ${Y}</h2>${!m?.length?"<p style='margin:0'>No attendance records available.</p>":`<div style="overflow-x:auto"><table class="gt"><thead><tr><th>Member</th>${MO.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${m.map(r=>`<tr><td>${E(r.name)}</td>${MO.map((_,i)=>S.has(r.id+"|"+(i+1))?'<td class="y">&#10003;</td>':"<td>&middot;</td>").join("")}</tr>`).join("")}</tbody></table></div>`}</div>`}
 /* ---- admin dashboard ---- */
 const dirty=new Set(),open=new Set();let sec="overview";
-const SECS=[["overview","Overview"],["home","Home page"],["departments","Departments"],["fellowships","Fellowships"],["programs","Programs"],["news","Announcements"],["giving","Giving"],["altar","Altar Call"],["settings","Contact & settings"],["desk","Pastor's Desk"],["records","Fellowship records"],["requests","Requests"]];
+const SECS=[["overview","Overview"],["home","Home page"],["departments","Departments"],["fellowships","Fellowships"],["programs","Programs"],["news","Announcements"],["notify","Notifications"],["giving","Giving"],["altar","Altar Call"],["settings","Contact & settings"],["desk","Pastor's Desk"],["records","Fellowship records"],["requests","Requests"]];
 const mk=f=>Object.fromEntries(f.map(x=>[x.k,x.t==="tuples"||x.t==="items"?[]:x.t==="obj"?mk(x.f):x.t==="c"?"#7c3aed":x.t==="d"?new Date().toISOString().slice(0,10):x.t==="s"?x.opts()[0][0]:""]));
 const ctl=(p,i)=>`<span class="ctl">${[["up","&uarr;"],["down","&darr;"],["del","&times;"]].map(a=>`<button type="button" data-act="${a[0]}" data-p="${p}" data-i="${i}" aria-label="${a[0]}">${a[1]}</button>`).join("")}</span>`;
 function fld(p,f){const t=f.t||"t",l=E(f.l||"");let v=gp(p);
@@ -172,6 +228,7 @@ const upd=()=>{const b=$("#pub");if(b){b.textContent=dirty.size?`Publish changes
 const touch=p=>{dirty.add(p.split(".")[0]);upd()},st=m=>{const e=$("#dst");if(e)e.textContent=m};
 const ovw=()=>`<fieldset><legend>How it works</legend><p style="margin:0">Pick a page on the left and change anything. Nothing goes live until you press <b>Publish changes</b> (top right). Use <b>View site</b> to preview your edits first; they stay as a draft while this tab is open.</p></fieldset><div class="ov">${SECS.slice(1,-1).map(s=>`<button data-sec="${s[0]}"><b>${s[1]}</b><small>Edit this page &rarr;</small></button>`).join("")}</div>`;
 async function pane(){document.querySelectorAll("[data-sec]").forEach(b=>b.classList.toggle("on",b.dataset.sec===sec));$("#dt").textContent=SECS.find(s=>s[0]===sec)[1];const y=scrollY;
+ if(sec==="notify"){$("#dc").innerHTML="Loading...";await notif();return}
  if(sec==="records"){$("#dc").innerHTML="Loading...";await recs();return}
  if(sec==="requests"){$("#dc").innerHTML="Loading...";const{data,error}=await sb.from("requests").select("*").order("created_at",{ascending:false});
   $("#dc").innerHTML=error?"Could not load requests: "+E(error.message):!data.length?"No requests yet. Altar Call submissions will appear here.":data.map(r=>`<fieldset style="opacity:${r.handled?.55:1}"><div class="row" style="border:0;align-items:flex-start"><div><b>${E(r.name)}</b> <span class="pill">${E(r.type)}</span><br>${E(r.phone)}${r.email?" · "+E(r.email):""} · prefers ${E(r.contact)}<br><small>${new Date(r.created_at).toLocaleString()}</small>${r.message?`<p style="margin:8px 0 0">${E(r.message)}</p>`:""}</div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-h="${r.id}" ${r.handled?"checked":""}> Handled</label></div></fieldset>`).join("");return}

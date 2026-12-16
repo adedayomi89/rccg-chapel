@@ -160,3 +160,9 @@ footer a{text-decoration:underline}
 .lbx img{max-width:min(94vw,900px);max-height:84vh;border-radius:14px;transform:scale(.92);transition:transform 1s var(--ease);box-shadow:0 30px 80px #000a}.lbx.in img{transform:none}
 .lx{position:absolute;top:16px;right:20px;width:46px;height:46px;border:0;border-radius:50%;background:#ffffff22;color:#fff;font-size:30px;line-height:1;cursor:pointer;transition:background .5s var(--ease),transform .5s var(--ease)}.lx:hover{background:#ffffff44;transform:rotate(90deg)}.lo{position:absolute;bottom:16px;color:#fff;opacity:.8}
 .fi{display:grid;gap:8px}.fi>b{font-size:14px;color:#4b4668}.imgf{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px;background:#f8f6ff;border-radius:16px}.imgf img{max-width:170px;max-height:100px;border-radius:10px;background:#fff;object-fit:contain}.imgf>span:first-child{color:var(--mut)}
+/* ---- notification bell + modal ---- */
+.nr{order:3;display:flex;gap:8px;align-items:center}
+.bell{width:40px;height:40px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;display:grid;place-items:center;transition:background .6s var(--ease),color .6s var(--ease),transform .6s var(--ease),border-color .6s}.bell[hidden]{display:none}
+.bell:hover{transform:translateY(-2px)}.bell:hover svg{animation:swing 1.2s var(--ease)}.bell.on{background:var(--gold);color:#2a1700;border-color:var(--gold)}
+@keyframes swing{15%{transform:rotate(14deg)}35%{transform:rotate(-12deg)}55%{transform:rotate(8deg)}75%{transform:rotate(-4deg)}}
+.mdl .mbox{background:#fff;color:var(--ink);padding:30px;border-radius:30px 8px 30px 8px;max-width:420px;display:grid;gap:14px;transform:translateY(16px) scale(.96);transition:transform .9s var(--ease)}.mdl.in .mbox{transform:none}.mdl .mbox h3{margin:0}.mdl .mbox p{margin:0}.mdl .mbox .btn{justify-self:start}

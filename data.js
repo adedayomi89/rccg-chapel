@@ -113,3 +113,4 @@ It’s character in action, repeated daily.`}];
 SITE.images={logo:"",hero:""};
 SITE.pages.news={t:"Announcements",p:"Flyers, events and notices from the church"};
 const ANN=[];
+SITE.push={publicKey:""};
