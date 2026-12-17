@@ -139,10 +139,12 @@ async function pushState(){if(window.__np)return window.__np.state();if(!pushOK(
 async function paintBell(){const b=$(".bell");if(!b)return;let s="hidden";try{s=await pushState()}catch{}
  b.hidden=s==="hidden";b.classList.toggle("on",s==="on");b.setAttribute("aria-pressed",String(s==="on"));b.title=s==="on"?"Notifications are on. Tap to turn them off.":"Get notifications";b.setAttribute("aria-label",b.title)}
 async function pushToggle(){let s;try{s=await pushState()}catch{s="hidden"}
- if(window.__np){if(s==="hidden")return;window.__np.onChange=r=>{if(r==="on")toast("You will now get church announcements.","OK",()=>{});else modal("Could not turn on notifications","<p>Please check your connection and try again.</p>");paintBell()};
-  const r=await window.__np.toggle();
+ if(window.__np){if(s==="hidden")return;
+  window.__np.onChange=(r,why)=>{clearTimeout(window.__npT);if(r==="on")toast("You will now get church announcements.","OK",()=>{});else modal("Could not turn on notifications",`<p>Please check your connection and try again.</p>${why?`<p><small>Reason: ${E(why)}</small></p>`:""}`);paintBell()};
+  let r;try{r=await window.__np.toggle()}catch(e){return modal("Could not turn on notifications",`<p><small>Reason: ${E(String((e&&e.message)||e))}</small></p>`)}
   if(r==="blocked")return modal("Notifications are blocked","<p>Open your phone's <b>Settings &rarr; Apps &rarr; this app &rarr; Notifications</b>, allow them, then tap the bell again.</p>");
   if(r==="denied")return modal("Notifications were not allowed","<p>You can allow them later in your phone's Settings.</p>");
+  if(r==="asked"){clearTimeout(window.__npT);window.__npT=setTimeout(()=>{if(!localStorage.getItem("fcm"))modal("No response from Google's notification service","<p>Check that your phone is online and that Google Play services is up to date, then try again.</p>")},window.__npWait||20000)}
   if(r==="off")toast("Notifications turned off.","OK",()=>{});return paintBell()}
  if(s==="ios-install")return modal("Add the site to your Home Screen first","<p>On iPhone, notifications only work from the Home Screen app.</p><ol style='padding-left:20px'><li>Tap the <b>Share</b> button in Safari.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Open the new icon, then tap the bell again.</li></ol>");
  if(s==="blocked")return modal("Notifications are blocked","<p>Open your browser's settings for this site, set <b>Notifications</b> to Allow, then tap the bell again.</p>");
@@ -158,7 +160,7 @@ async function pushToggle(){let s;try{s=await pushState()}catch{s="hidden"}
  catch(err){let brave=false;try{brave=!!(navigator.brave&&await navigator.brave.isBrave())}catch{}
   modal("Could not turn on notifications",`<p>${brave?"Brave blocks push messages by default. Open <b>brave://settings/privacy</b>, switch on <b>Use Google services for push messaging</b>, restart Brave and try again.":"Something went wrong. Please check your connection, and that no privacy setting or antivirus is blocking your browser's push service, then try again."}</p><p><small>${E((err&&err.name||"Error")+": "+(err&&err.message||""))}</small></p>`)}}
 document.addEventListener("click",e=>{if(e.target.closest(".bell"))pushToggle()});
-window.__saveToken=async t=>{for(let i=0;i<30&&!sb;i++)await new Promise(r=>setTimeout(r,500));if(!sb)throw new Error("offline");const{error}=await sb.from("device_tokens").insert({token:t,platform:"android"});if(error&&error.code!=="23505")throw error};
+window.__saveToken=async t=>{for(let i=0;i<30&&!sb;i++)await new Promise(r=>setTimeout(r,500));if(!sb)throw new Error("Could not reach the server (are you online?)");const{error}=await sb.from("device_tokens").insert({token:t,platform:"android"});if(error&&error.code!=="23505")throw new Error("Server said: "+(error.message||error.code))};
 window.__np_toast=n=>toast((n.title||"New announcement")+(n.body?": "+n.body:""),"View",()=>{location.hash=((n.data&&n.data.url)||"./#/news").replace(/^\.\//,"")});
 /* ---- push notifications: admin ---- */
 async function genKeys(){const k=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]),j=await crypto.subtle.exportKey("jwk",k.privateKey),b=s=>u8(s),pub=new Uint8Array([4,...b(j.x),...b(j.y)]);
