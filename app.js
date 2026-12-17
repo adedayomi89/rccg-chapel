@@ -134,11 +134,16 @@ const standalone=()=>navigator.standalone===true||matchMedia("(display-mode: sta
 const pushOK=()=>!NATIVE&&!/Electron/.test(navigator.userAgent)&&"serviceWorker" in navigator&&/^https?:$/.test(location.protocol);
 const u8=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const modal=(t,h)=>{const d=document.createElement("div");d.className="lbx mdl";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.innerHTML=`<div class="mbox"><h3>${E(t)}</h3><div>${h}</div><button class="btn" type="button">OK</button></div>`;document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add("in"));const c=()=>{d.classList.remove("in");setTimeout(()=>d.remove(),600)};d.querySelector("button").onclick=c;d.onclick=e=>{if(e.target===d)c()}};
-async function pushState(){if(!pushOK()||!SITE.push?.publicKey)return"hidden";if(iosWeb()&&!standalone())return"ios-install";if(!("PushManager" in window)||!("Notification" in window))return"hidden";if(Notification.permission==="denied")return"blocked";
+async function pushState(){if(window.__np)return window.__np.state();if(!pushOK()||!SITE.push?.publicKey)return"hidden";if(iosWeb()&&!standalone())return"ios-install";if(!("PushManager" in window)||!("Notification" in window))return"hidden";if(Notification.permission==="denied")return"blocked";
  const r=await navigator.serviceWorker.getRegistration(),s=r&&await r.pushManager.getSubscription();return s?"on":"off"}
 async function paintBell(){const b=$(".bell");if(!b)return;let s="hidden";try{s=await pushState()}catch{}
  b.hidden=s==="hidden";b.classList.toggle("on",s==="on");b.setAttribute("aria-pressed",String(s==="on"));b.title=s==="on"?"Notifications are on. Tap to turn them off.":"Get notifications";b.setAttribute("aria-label",b.title)}
 async function pushToggle(){let s;try{s=await pushState()}catch{s="hidden"}
+ if(window.__np){if(s==="hidden")return;window.__np.onChange=r=>{if(r==="on")toast("You will now get church announcements.","OK",()=>{});else modal("Could not turn on notifications","<p>Please check your connection and try again.</p>");paintBell()};
+  const r=await window.__np.toggle();
+  if(r==="blocked")return modal("Notifications are blocked","<p>Open your phone's <b>Settings &rarr; Apps &rarr; this app &rarr; Notifications</b>, allow them, then tap the bell again.</p>");
+  if(r==="denied")return modal("Notifications were not allowed","<p>You can allow them later in your phone's Settings.</p>");
+  if(r==="off")toast("Notifications turned off.","OK",()=>{});return paintBell()}
  if(s==="ios-install")return modal("Add the site to your Home Screen first","<p>On iPhone, notifications only work from the Home Screen app.</p><ol style='padding-left:20px'><li>Tap the <b>Share</b> button in Safari.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Open the new icon, then tap the bell again.</li></ol>");
  if(s==="blocked")return modal("Notifications are blocked","<p>Open your browser's settings for this site, set <b>Notifications</b> to Allow, then tap the bell again.</p>");
  if(s==="hidden")return;
@@ -150,15 +155,18 @@ async function pushToggle(){let s;try{s=await pushState()}catch{s="hidden"}
   const j=sub.toJSON(),{error}=await sb.from("push_subscriptions").insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,platform:iosWeb()?"ios":/android/i.test(navigator.userAgent)?"android":"desktop"});
   if(error&&error.code!=="23505")throw error;
   toast("You will now get church announcements.","OK",()=>{});paintBell()}
- catch(err){modal("Could not turn on notifications","<p>Something went wrong. Please check your connection and try again.</p>")}}
+ catch(err){let brave=false;try{brave=!!(navigator.brave&&await navigator.brave.isBrave())}catch{}
+  modal("Could not turn on notifications",`<p>${brave?"Brave blocks push messages by default. Open <b>brave://settings/privacy</b>, switch on <b>Use Google services for push messaging</b>, restart Brave and try again.":"Something went wrong. Please check your connection, and that no privacy setting or antivirus is blocking your browser's push service, then try again."}</p><p><small>${E((err&&err.name||"Error")+": "+(err&&err.message||""))}</small></p>`)}}
 document.addEventListener("click",e=>{if(e.target.closest(".bell"))pushToggle()});
+window.__saveToken=async t=>{for(let i=0;i<30&&!sb;i++)await new Promise(r=>setTimeout(r,500));if(!sb)throw new Error("offline");const{error}=await sb.from("device_tokens").insert({token:t,platform:"android"});if(error&&error.code!=="23505")throw error};
+window.__np_toast=n=>toast((n.title||"New announcement")+(n.body?": "+n.body:""),"View",()=>{location.hash=((n.data&&n.data.url)||"./#/news").replace(/^\.\//,"")});
 /* ---- push notifications: admin ---- */
 async function genKeys(){const k=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]),j=await crypto.subtle.exportKey("jwk",k.privateKey),b=s=>u8(s),pub=new Uint8Array([4,...b(j.x),...b(j.y)]);
  return{pub:btoa(String.fromCharCode(...pub)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),priv:j.d}}
 async function notif(){const box=$("#dc"),key=SITE.push?.publicKey;
- const[{count,error:e1},{data:log}]=await Promise.all([sb.from("push_subscriptions").select("id",{count:"exact",head:true}),sb.from("push_log").select("*").order("created_at",{ascending:false}).limit(8)]);
+ const[{count,error:e1},{data:log},{count:acount}]=await Promise.all([sb.from("push_subscriptions").select("id",{count:"exact",head:true}),sb.from("push_log").select("*").order("created_at",{ascending:false}).limit(8),sb.from("device_tokens").select("id",{count:"exact",head:true})]);
  if(e1){box.innerHTML=`<fieldset><legend>Notifications are not ready</legend><p style="margin:0">Run <b>supabase-push.sql</b> in the Supabase SQL Editor first. <small>(${E(e1.message)})</small></p></fieldset>`;return}
- box.innerHTML=`<fieldset><legend>Send a notification</legend><p style="margin:0;color:var(--mut)"><b>${count}</b> device${count===1?"":"s"} subscribed.${key?"":" <b>Setup is not finished: see One-time setup below.</b>"}</p>
+ box.innerHTML=`<fieldset><legend>Send a notification</legend><p style="margin:0;color:var(--mut)"><b>${count}</b> browser device${count===1?"":"s"} and <b>${acount??"?"}</b> Android device${acount===1?"":"s"} subscribed.${key?"":" <b>Setup is not finished: see One-time setup below.</b>"}</p>
  <label>Start from an announcement (optional)<select id="na"><option value="">Write my own</option>${annActive().map(a=>`<option value="${ANN.indexOf(a)}">${E(a.title)}</option>`).join("")}</select></label>
  <label>Title<input id="nt" maxlength="65" placeholder="e.g. Holy Ghost Service this Friday"></label>
  <label>Message<textarea id="nb" rows="3" maxlength="140" placeholder="One or two short lines"></textarea></label>
@@ -166,7 +174,7 @@ async function notif(){const box=$("#dc"),key=SITE.push?.publicKey;
  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ni" checked> Include the flyer picture (shown on Android and desktop)</label>
  <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="btn" id="nsend" type="button">Send to everyone</button><small id="nres"></small></div></fieldset>
  <fieldset><legend>Recent notifications</legend>${(log||[]).map(l=>`<div class="row"><div><b>${E(l.title)}</b><br><small>${E(l.body||"")}</small></div><small style="text-align:right">${new Date(l.created_at).toLocaleString()}<br>${l.sent} delivered${l.failed?`, ${l.failed} failed`:""}</small></div>`).join("")||"<p style='margin:0'>Nothing sent yet.</p>"}</fieldset>
- <fieldset><legend>One-time setup ${key?"&#10003;":""}</legend><ol style="margin:0;padding-left:20px;display:grid;gap:8px"><li>Press <b>Generate keys</b>. The public key is filled in for you.</li><li>In Supabase, open <b>Edge Functions &rarr; Secrets</b> and add <b>VAPID_PUBLIC_KEY</b>, <b>VAPID_PRIVATE_KEY</b>, <b>VAPID_SUBJECT</b> (<code>mailto:</code> followed by your email) and <b>ADMIN_EMAIL</b>.</li><li>Deploy the <b>send-push</b> function (see the guide), then press <b>Publish changes</b> here.</li><li>Press <b>Check setup</b>.</li></ol>
+ <fieldset><legend>One-time setup ${key?"&#10003;":""}</legend><ol style="margin:0;padding-left:20px;display:grid;gap:8px"><li>Press <b>Generate keys</b>. The public key is filled in for you.</li><li>In Supabase, open <b>Edge Functions &rarr; Secrets</b> and add <b>VAPID_PUBLIC_KEY</b>, <b>VAPID_PRIVATE_KEY</b>, <b>VAPID_SUBJECT</b> (<code>mailto:</code> followed by your email) and <b>ADMIN_EMAIL</b>.</li><li>For Android, also add the secret <b>FCM_SERVICE_ACCOUNT</b>: paste the whole contents of your Firebase service-account file.</li><li>Deploy the <b>send-push</b> function (see the guide), then press <b>Publish changes</b> here.</li><li>Press <b>Check setup</b>.</li></ol>
  <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="ab" id="gk" type="button">Generate keys</button><button class="ab" id="chk" type="button">Check setup</button></div><div id="kout"></div><small id="cres"></small></fieldset>`}
 document.addEventListener("change",e=>{if(e.target.id!=="na")return;const a=ANN[+e.target.value];if(!a)return;$("#nt").value=a.title.slice(0,65);$("#nb").value=(a.message||"").replace(/\s+/g," ").trim().slice(0,140)});
 document.addEventListener("click",async e=>{if(!admin)return;const t=e.target;
@@ -175,7 +183,7 @@ document.addEventListener("click",async e=>{if(!admin)return;const t=e.target;
   const k=await genKeys();sp("SITE.push.publicKey",k.pub);touch("SITE");
   $("#kout").innerHTML=`<p><b>Public key</b> (already filled in; press Publish changes):<br><code id="kpub" style="word-break:break-all">${k.pub}</code> <button class="ab" data-cp="kpub" type="button">Copy</button></p><p><b>Private key</b>. Paste it into Supabase as <b>VAPID_PRIVATE_KEY</b> and keep it secret. It is shown only now and is not stored anywhere:<br><code id="kpriv" style="word-break:break-all">${k.priv}</code> <button class="ab" data-cp="kpriv" type="button">Copy</button></p><p>Also set <b>VAPID_PUBLIC_KEY</b> to the public key above.</p>`}
  if(t.id==="chk"){$("#cres").textContent="Checking...";const{data,error}=await sb.functions.invoke("send-push",{body:{ping:true}});let m=error&&error.message;if(error)try{m=(await error.context.json()).error||m}catch{}
-  $("#cres").textContent=error?"Not ready: "+(error.context?.status===404?"the send-push function is not deployed yet.":m):data.vapid?"Everything is set up. You can send notifications.":"The function works, but the VAPID secrets are missing in Supabase."}
+  $("#cres").textContent=error?"Not ready: "+(error.context?.status===404?"the send-push function is not deployed yet.":m):(data.vapid?"Browser notifications: ready. ":"Browser notifications: VAPID secrets missing. ")+(data.fcm?"Android notifications: ready.":"Android notifications: FCM_SERVICE_ACCOUNT secret missing.")}
  if(t.id==="nsend"){const ti=$("#nt").value.trim(),res=$("#nres");if(!ti){res.textContent="Please add a title.";return}
   if(!SITE.push?.publicKey){res.textContent="Finish the one-time setup first.";return}
   if(dirty.size){res.textContent="You have unpublished changes. Press Publish changes first, so people see the new content when they tap.";return}
@@ -183,7 +191,7 @@ document.addEventListener("click",async e=>{if(!admin)return;const t=e.target;
   t.disabled=true;res.textContent="Sending...";const{data,error}=await sb.functions.invoke("send-push",{body:{title:ti,body:$("#nb").value.trim(),url:$("#nu").value,image:img||undefined}});t.disabled=false;
   let m=error&&error.message;if(error)try{m=(await error.context.json()).error||m}catch{}
   if(error||data?.error){res.textContent="Could not send: "+(m||data.error);return}
-  res.textContent=`Delivered to ${data.sent} of ${data.total} device${data.total===1?"":"s"}${data.failed?`, ${data.failed} failed`:""}.`;setTimeout(notif,1500)}});
+  res.textContent=`Delivered to ${data.sent} of ${data.total} device${data.total===1?"":"s"}${data.failed?`, ${data.failed} failed`:""}.${data.android&&data.android.error?" Android problem: "+data.android.error:""}`;setTimeout(notif,1500)}});
 /* ---- fellowship records ---- */
 const MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];let rf=null,ry=new Date().getFullYear(),rtab="attendance",ramt="";
 async function recs(){rf=rf||FELLOWSHIPS[0].id;const box=$("#dc");

@@ -20,3 +20,10 @@
     git tag v1.0.1
     git push && git push --tags
 About 10 to 15 minutes later the Releases page has the Windows installer (.exe) and the Android app (.apk). Use a higher number each time (v1.0.2, v1.1.0, ...). Watch progress under the Actions tab.
+
+## Android notifications: one more secret
+In GitHub: Settings > Secrets and variables > Actions > New repository secret:
+- `GOOGLE_SERVICES_JSON_B64` = the text form of the `google-services.json` file you downloaded from Firebase (Android app named exactly `ng.rccg.chapel`).
+  Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\google-services.json")) | Set-Clipboard`
+
+The Firebase **service-account** key (the other file) never goes into GitHub. It is pasted into Supabase as the secret `FCM_SERVICE_ACCOUNT`.
