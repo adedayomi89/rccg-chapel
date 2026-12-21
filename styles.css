@@ -166,3 +166,5 @@ footer a{text-decoration:underline}
 .bell:hover{transform:translateY(-2px)}.bell:hover svg{animation:swing 1.2s var(--ease)}.bell.on{background:var(--gold);color:#2a1700;border-color:var(--gold)}
 @keyframes swing{15%{transform:rotate(14deg)}35%{transform:rotate(-12deg)}55%{transform:rotate(8deg)}75%{transform:rotate(-4deg)}}
 .mdl .mbox{background:#fff;color:var(--ink);padding:30px;border-radius:30px 8px 30px 8px;max-width:420px;display:grid;gap:14px;transform:translateY(16px) scale(.96);transition:transform .9s var(--ease)}.mdl.in .mbox{transform:none}.mdl .mbox h3{margin:0}.mdl .mbox p{margin:0}.mdl .mbox .btn{justify-self:start}
+/* tighter menu on medium screens now that there are 8 tabs */
+@media(min-width:861px) and (max-width:1180px){.nav a.l{padding:8px 8px;font-size:14px}.nav a.l:after{left:8px;right:8px}.brand small{display:none}}
